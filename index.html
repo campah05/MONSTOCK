@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MONSTOCK - Upload & Monitoring Stok</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: "Segoe UI", Arial, sans-serif; }
+    body { margin: 0; background: #f4f6f9; color: #1f2937; }
+    header {
+      background: #1e3a5f; color: #fff; padding: 14px 20px;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    }
+    header h1 { margin: 0; font-size: 18px; }
+    header small { color: #cbd5e1; }
+    .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; }
+    .container { padding: 16px 20px; max-width: 1520px; margin: 0 auto; }
+    .panel {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 8px;
+      padding: 14px 16px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+
+    /* Login Overlay */
+    .login-wrap {
+      min-height: calc(100vh - 64px); display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .login-card {
+      width: 100%; max-width: 380px; background: #fff; border: 1px solid #e2e8f0;
+      border-radius: 10px; padding: 22px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+    .login-card h2 { margin: 0 0 6px; font-size: 18px; color: #1e3a5f; }
+    .login-card p { margin: 0 0 16px; font-size: 12px; color: #64748b; }
+    .login-card .field { margin-bottom: 12px; }
+    .login-error { color: #b91c1c; font-size: 12px; font-weight: 600; margin-top: 8px; min-height: 16px; }
+
+    .upload-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 10px; align-items: end;
+    }
+    .field label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #334155; }
+    .field input[type="file"], .field input[type="date"], .field input[type="text"], .field input[type="password"], .field select {
+      width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; background: #fff;
+    }
+    .btn {
+      border: none; border-radius: 6px; padding: 8px 13px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: #1e3a5f; color: #fff; }
+    .btn-success { background: #15803d; color: #fff; }
+    .btn-secondary { background: #e2e8f0; color: #1e293b; }
+    .btn-light { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.28); }
+    .btn-sm { padding: 5px 9px; font-size: 11px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin-bottom: 14px;
+    }
+    .kpi-card {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px;
+    }
+    .kpi-card .lbl { font-size: 11px; color: #64748b; text-transform: uppercase; }
+    .kpi-card .val { font-size: 18px; font-weight: 700; margin-top: 4px; color: #0f172a; }
+
+    .chart-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; margin-bottom: 14px;
+    }
+    .chart-card {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px;
+    }
+    .chart-title { font-size: 12px; font-weight: 700; color: #1e3a5f; margin-bottom: 10px; }
+    .bar-row { margin-bottom: 8px; }
+    .bar-row:last-child { margin-bottom: 0; }
+    .bar-meta { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 3px; color: #334155; }
+    .bar-track { height: 9px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.2s ease; }
+
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .tab-btn {
+      padding: 7px 12px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155;
+      border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: #1e3a5f; color: #fff; border-color: #1e3a5f; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
+    .table-wrap {
+      overflow: auto; max-height: 540px; border: 1px solid #e2e8f0; border-radius: 6px; position: relative;
+    }
+    table {
+      width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px;
+    }
+    th, td {
+      padding: 7px 10px; border-bottom: 1px solid #e2e8f0; border-right: 1px solid #f1f5f9;
+      text-align: left; white-space: nowrap; min-width: 96px;
+    }
+    th {
+      position: sticky; top: 0; background: #1e3a5f; color: #fff; z-index: 2; font-weight: 600;
+      user-select: none;
+    }
+    td.sticky-col {
+      position: sticky; background: #fff; z-index: 1;
+    }
+    tr:nth-child(even) td { background: #f8fafc; }
+    tr:nth-child(even) td.sticky-col { background: #f8fafc; }
+    th.sticky-col {
+      position: sticky; top: 0; z-index: 4; background: #1e3a5f;
+    }
+    td.sticky-last, th.sticky-last {
+      box-shadow: 2px 0 4px -2px rgba(15, 23, 42, 0.22);
+    }
+
+    .catatan-box {
+      display: flex; align-items: center; gap: 5px;
+    }
+    .catatan-input {
+      width: 165px; padding: 4px 7px; border: 1px solid #cbd5e1; border-radius: 5px;
+      font-size: 11px; background: #fff; color: #0f172a;
+    }
+    .catatan-input:focus { outline: none; border-color: #1e3a5f; }
+
+    .pagination-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      flex-wrap: wrap; margin-top: 10px; font-size: 12px; color: #334155;
+    }
+    .pagination-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .th-inner { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .filter-trig {
+      background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28);
+      color: #fff; border-radius: 4px; padding: 1px 5px; font-size: 11px; cursor: pointer;
+    }
+    .filter-trig.active-filter { background: #f59e0b; color: #0f172a; border-color: #f59e0b; font-weight: 700; }
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    }
+    .st-reorder { background: #fee2e2; color: #991b1b; }
+    .st-po { background: #dbeafe; color: #1e40af; }
+    .st-tahan { background: #fef3c7; color: #92400e; }
+    .st-aman { background: #dcfce7; color: #166534; }
+    .st-dead { background: #e2e8f0; color: #334155; }
+    .status-msg { font-size: 12px; color: #0f766e; font-weight: 600; }
+
+    .filter-menu {
+      position: fixed; z-index: 9999; width: 255px; max-height: 390px;
+      background: #fff; border: 1px solid #cbd5e1; border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(15,23,42,0.18); padding: 10px; display: none;
+    }
+    .filter-menu .menu-title { font-size: 12px; font-weight: 700; margin-bottom: 8px; color: #0f172a; }
+    .sort-btns { display: flex; gap: 6px; margin-bottom: 8px; }
+    .sort-btns button { flex: 1; }
+    .menu-search {
+      width: 100%; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px;
+      font-size: 11px; margin-bottom: 6px;
+    }
+    .select-all-row {
+      display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 6px; color: #475569;
+    }
+    .select-all-row a { color: #1e3a5f; text-decoration: none; font-weight: 600; cursor: pointer; }
+    .value-list {
+      max-height: 170px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 5px;
+      padding: 5px; margin-bottom: 8px; background: #f8fafc;
+    }
+    .val-item {
+      display: flex; align-items: center; gap: 6px; font-size: 11px; padding: 3px 2px; cursor: pointer;
+    }
+    .menu-footer { display: flex; justify-content: flex-end; gap: 6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>MONSTOCK — Upload & Monitoring Stok</h1>
+      <small>Order-Up-To · Safety Stock Terpadu · Restock / Optimal / Overstock · Pick, Sales, DOS & DOI</small>
+    </div>
+    <div class="header-right">
+      <div id="tglInfo">Tanggal Acuan: -</div>
+      <div id="userInfoBadge" style="display:none;">User: <strong id="aktifUserLabel">-</strong></div>
+      <button type="button" id="btnLogout" class="btn btn-light btn-sm" style="display:none;" onclick="logoutMonstock()">Logout</button>
+    </div>
+  </header>
+
+  <div class="login-wrap" id="loginScreen">
+    <form class="login-card" onsubmit="prosesLogin(event)">
+      <h2>Login MONSTOCK</h2>
+      <p>Masuk menggunakan akun yang terdaftar di server Apps Script.</p>
+      <div class="field">
+        <label for="loginUser">Username</label>
+        <input type="text" id="loginUser" autocomplete="username" required placeholder="Masukkan username" />
+      </div>
+      <div class="field">
+        <label for="loginPass">Password</label>
+        <input type="password" id="loginPass" autocomplete="current-password" required placeholder="Masukkan password" />
+      </div>
+      <button type="submit" id="btnLogin" class="btn btn-primary" style="width:100%;">Masuk</button>
+      <div class="login-error" id="loginError"></div>
+    </form>
+  </div>
+
+  <div class="container" id="appScreen" style="display:none;">
+    <div class="panel">
+      <div class="upload-grid">
+        <div class="field">
+          <label for="tglAcuan">Tanggal Acuan Rekam</label>
+          <input type="date" id="tglAcuan" />
+        </div>
+        <div class="field">
+          <label for="fileOH">File OH (CSV / XLSX / XLS / TSV)</label>
+          <input type="file" id="fileOH" accept=".csv,.tsv,.txt,.xlsx,.xls,.ods" />
+        </div>
+        <div class="field">
+          <label for="fileSL">File SL (CSV / XLSX / XLS / TSV)</label>
+          <input type="file" id="fileSL" accept=".csv,.tsv,.txt,.xlsx,.xls,.ods" />
+        </div>
+        <div class="field">
+          <label for="fileSales">File SALES (CSV / XLSX / XLS / TSV)</label>
+          <input type="file" id="fileSales" accept=".csv,.tsv,.txt,.xlsx,.xls,.ods" />
+        </div>
+        <div class="field">
+          <label for="filePO">File PO (CSV / XLSX / XLS / TSV)</label>
+          <input type="file" id="filePO" accept=".csv,.tsv,.txt,.xlsx,.xls,.ods" />
+        </div>
+        <div class="field">
+          <label for="fileMaster">File Master_Supplier (CSV / XLSX / XLS / TSV)</label>
+          <input type="file" id="fileMaster" accept=".csv,.tsv,.txt,.xlsx,.xls,.ods" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-primary" onclick="kirimUploadDanRekam()">Upload & Rekam Log</button>
+        <button type="button" class="btn btn-success" onclick="jalankanRekamSaja()">Rekam Ulang Dari Sheet</button>
+        <button type="button" class="btn btn-secondary" onclick="muatUlangData()">Muat Ulang Semua Tab</button>
+        <button type="button" class="btn btn-secondary" onclick="resetSemuaFilter()">Reset Filter & Urutan</button>
+        <span class="status-msg" id="statusBar"></span>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="lbl">PLU Monitoring</div><div class="val" id="kpiTotal">0</div></div>
+      <div class="kpi-card"><div class="lbl">Status REORDER</div><div class="val" id="kpiReorder">0</div></div>
+      <div class="kpi-card"><div class="lbl">Status SUDAH PO</div><div class="val" id="kpiSudahPO">0</div></div>
+      <div class="kpi-card"><div class="lbl">Kategori OVERSTOCK</div><div class="val" id="kpiOverstock">0</div></div>
+      <div class="kpi-card"><div class="lbl">Stok Kosong (OOS)</div><div class="val" id="kpiOOS">0</div></div>
+      <div class="kpi-card"><div class="lbl">Fill Rate</div><div class="val" id="kpiFillRate">0%</div></div>
+    </div>
+
+    <div class="chart-grid" id="ringkasanGrafik">
+      <div class="chart-card">
+        <div class="chart-title">Distribusi STATUS_REORDER (Hasil Filter Aktif)</div>
+        <div id="grafikStatusReorder"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Distribusi KATEGORI_KETAHANAN (Hasil Filter Aktif)</div>
+        <div id="grafikKategoriKetahanan"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-tab="monitoringAvg" onclick="pilihTab('monitoringAvg', this)">Monitoring_Avg</button>
+        <button type="button" class="tab-btn" data-tab="reviewPKM" onclick="pilihTab('reviewPKM', this)">Review_PKM</button>
+        <button type="button" class="tab-btn" data-tab="logHarian" onclick="pilihTab('logHarian', this)">Log_Harian</button>
+        <button type="button" class="tab-btn" data-tab="masterSupplier" onclick="pilihTab('masterSupplier', this)">Master_Supplier</button>
+        <button type="button" class="tab-btn" data-tab="kamus" onclick="pilihTab('kamus', this)">Kamus</button>
+      </div>
+
+      <div class="toolbar">
+        <input type="text" id="cariTeks" placeholder="Cari cepat di seluruh kolom..." oninput="onFilterBerubah()" style="max-width:260px;" />
+        <select id="pageSizeSelect" onchange="onPageSizeBerubah()" style="width:auto;">
+          <option value="100" selected>100 baris / hal</option>
+          <option value="250">250 baris / hal</option>
+          <option value="500">500 baris / hal</option>
+          <option value="ALL">Semua baris</option>
+        </select>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="salinDaftarPluAktif()">Salin PLU</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="exportTabelAktif('csv')">Download CSV</button>
+        <button type="button" class="btn btn-success btn-sm" onclick="exportTabelAktif('xlsx')">Download XLSX</button>
+        <span id="infoFilterAktif" style="font-size:11px; color:#475569;">Header + 3 kolom kiri terkunci · Klik ▾ untuk Sort Asc/Desc atau pilih nilai.</span>
+      </div>
+
+      <div class="table-wrap">
+        <table id="tabelData">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar">
+        <div id="infoHalaman">Halaman 1 dari 1</div>
+        <div class="pagination-controls">
+          <button type="button" id="btnPrevPage" class="btn btn-secondary btn-sm" onclick="gantiHalaman(-1)">← Sebelumnya</button>
+          <button type="button" id="btnNextPage" class="btn btn-secondary btn-sm" onclick="gantiHalaman(1)">Berikutnya →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="filter-menu" id="filterMenu" onclick="event.stopPropagation()">
+    <div class="menu-title" id="menuColTitle">Kolom</div>
+    <div class="sort-btns">
+      <button type="button" class="btn btn-secondary btn-sm" onclick="setSortKolom('asc')">▲ Asc (A–Z / 0–9)</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="setSortKolom('desc')">▼ Desc (Z–A / 9–0)</button>
+    </div>
+    <input type="text" class="menu-search" id="menuSearchVal" placeholder="Cari pilihan nilai..." oninput="renderDaftarNilaiMenu()" />
+    <div class="select-all-row">
+      <span>Pilih nilai:</span>
+      <span>
+        <a onclick="toggleSemuaNilaiMenu(true)">Pilih Semua</a> ·
+        <a onclick="toggleSemuaNilaiMenu(false)">Kosongkan</a>
+      </span>
+    </div>
+    <div class="value-list" id="menuValueList"></div>
+    <div class="menu-footer">
+      <button type="button" class="btn btn-secondary btn-sm" onclick="bersihkanFilterKolomAktif()">Hapus Filter Kolom</button>
+      <button type="button" class="btn btn-primary btn-sm" onclick="terapkanFilterKolomAktif()">Terapkan</button>
+    </div>
+  </div>
+
+  <script>
+    // Ganti dengan URL Web App Google Apps Script hasil deploy (doPost)
+    var WEB_APP_URL = "TEMPEL_URL_WEB_APP_APPS_SCRIPT_ANDA_DI_SINI";
+    var SESSION_STORAGE_KEY = "MONSTOCK_SESSION_V1";
+
+    var STATE = {
+      token: "",
+      user: "",
+      role: "",
+      activeTab: "monitoringAvg",
+      tabs: {
+        monitoringAvg: [],
+        reviewPKM: [],
+        logHarian: [],
+        masterSupplier: [],
+        kamus: []
+      },
+      viewState: {}
+    };
+
+    var MENU_STATE = {
+      colIdx: -1,
+      colName: "",
+      allUniqueValues: [],
+      selectedSet: new Set()
+    };
+
+    document.addEventListener("DOMContentLoaded", function() {
+      var today = new Date().toISOString().substring(0, 10);
+      document.getElementById("tglAcuan").value = today;
+      document.addEventListener("click", function() {
+        tutupMenuFilter();
+      });
+
+      var saved = bacaSesiTersimpan();
+      if (saved && saved.token) {
+        STATE.token = saved.token;
+        STATE.user = saved.user || "";
+        STATE.role = saved.role || "";
+        tampilkanAplikasiUtama();
+        muatUlangData();
+      } else {
+        tampilkanLayarLogin("");
+      }
+    });
+
+    function bacaSesiTersimpan() {
+      try {
+        var raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function simpanSesi(sess) {
+      try {
+        sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sess));
+      } catch (e) {}
+    }
+
+    function hapusSesi() {
+      try {
+        sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      } catch (e) {}
+    }
+
+    function tampilkanLayarLogin(pesanError) {
+      document.getElementById("appScreen").style.display = "none";
+      document.getElementById("loginScreen").style.display = "flex";
+      document.getElementById("userInfoBadge").style.display = "none";
+      document.getElementById("btnLogout").style.display = "none";
+      document.getElementById("loginError").textContent = pesanError || "";
+    }
+
+    function tampilkanAplikasiUtama() {
+      document.getElementById("loginScreen").style.display = "none";
+      document.getElementById("appScreen").style.display = "block";
+      document.getElementById("userInfoBadge").style.display = "inline-block";
+      document.getElementById("aktifUserLabel").textContent = STATE.user || "user";
+      document.getElementById("btnLogout").style.display = "inline-block";
+    }
+
+    function panggilApiMonstock(action, extraData) {
+      if (!WEB_APP_URL || WEB_APP_URL.indexOf("TEMPEL_URL_") === 0) {
+        return Promise.reject(new Error("WEB_APP_URL belum diisi di index.html."));
+      }
+
+      var payload = Object.assign({ action: action }, extraData || {});
+      if (action !== "login" && STATE.token) {
+        payload.token = STATE.token;
+      }
+
+      return fetch(WEB_APP_URL, {
+        method: "POST",
+        body: JSON.stringify(payload)
+      })
+      .then(function(resp) {
+        if (!resp.ok) throw new Error("HTTP status " + resp.status);
+        return resp.json();
+      })
+      .then(function(json) {
+        if (!json || !json.ok) {
+          var errMsg = (json && json.error) || "Permintaan gagal diproses.";
+          if (action !== "login" && /sesi|login/i.test(errMsg)) {
+            STATE.token = "";
+            hapusSesi();
+            tampilkanLayarLogin(errMsg);
+          }
+          throw new Error(errMsg);
+        }
+        return json.data;
+      });
+    }
+
+    function prosesLogin(evt) {
+      evt.preventDefault();
+      var u = document.getElementById("loginUser").value.trim();
+      var p = document.getElementById("loginPass").value;
+      var btn = document.getElementById("btnLogin");
+      var errEl = document.getElementById("loginError");
+
+      errEl.textContent = "";
+      btn.disabled = true;
+      btn.textContent = "Memeriksa...";
+
+      panggilApiMonstock("login", { user: u, password: p })
+        .then(function(sess) {
+          STATE.token = sess.token;
+          STATE.user = sess.user;
+          STATE.role = sess.role;
+          simpanSesi(sess);
+          document.getElementById("loginPass").value = "";
+          tampilkanAplikasiUtama();
+          muatUlangData();
+        })
+        .catch(function(err) {
+          errEl.textContent = err.message || "Gagal login.";
+        })
+        .finally(function() {
+          btn.disabled = false;
+          btn.textContent = "Masuk";
+        });
+    }
+
+    function logoutMonstock() {
+      STATE.token = "";
+      STATE.user = "";
+      STATE.role = "";
+      hapusSesi();
+      tampilkanLayarLogin("");
+    }
+
+    function getTabViewState(tabKey) {
+      if (!STATE.viewState[tabKey]) {
+        STATE.viewState[tabKey] = { colFilters: {}, sort: null, page: 1, pageSize: 100 };
+      }
+      return STATE.viewState[tabKey];
+    }
+
+    function setStatus(msg) {
+      document.getElementById("statusBar").textContent = msg || "";
+    }
+
+    function pilihTab(tabKey, btnEl) {
+      tutupMenuFilter();
+      STATE.activeTab = tabKey;
+      var vs = getTabViewState(tabKey);
+      document.getElementById("pageSizeSelect").value = String(vs.pageSize);
+      document.querySelectorAll(".tab-btn").forEach(function(b) { b.classList.remove("active"); });
+      if (btnEl) btnEl.classList.add("active");
+      renderTabelAktif();
+    }
+
+    function onFilterBerubah() {
+      var vs = getTabViewState(STATE.activeTab);
+      vs.page = 1;
+      renderTabelAktif();
+    }
+
+    function onPageSizeBerubah() {
+      var vs = getTabViewState(STATE.activeTab);
+      var rawVal = document.getElementById("pageSizeSelect").value;
+      vs.pageSize = rawVal === "ALL" ? "ALL" : Number(rawVal);
+      vs.page = 1;
+      renderTabelAktif();
+    }
+
+    function gantiHalaman(delta) {
+      var vs = getTabViewState(STATE.activeTab);
+      vs.page = Math.max(1, (vs.page || 1) + delta);
+      renderTabelAktif();
+    }
+
+    function resetSemuaFilter() {
+      STATE.viewState[STATE.activeTab] = { colFilters: {}, sort: null, page: 1, pageSize: 100 };
+      document.getElementById("cariTeks").value = "";
+      document.getElementById("pageSizeSelect").value = "100";
+      tutupMenuFilter();
+      renderTabelAktif();
+    }
+
+    function muatUlangData() {
+      setStatus("Memuat data dari spreadsheet...");
+      panggilApiMonstock("ambilData")
+        .then(function(data) {
+          if (data) {
+            STATE.tabs = Object.assign(STATE.tabs, data);
+          }
+          renderTabelAktif();
+          setStatus("Data siap.");
+        })
+        .catch(function(err) {
+          setStatus("Gagal memuat data: " + err.message);
+        });
+    }
+
+    function jalankanRekamSaja() {
+      setStatus("Merekam log & memperbarui monitoring...");
+      panggilApiMonstock("rekamLog")
+        .then(function(res) {
+          updateKPI(res);
+          muatUlangData();
+          setStatus("Selesai rekam tanggal " + res.tanggalRekam);
+        })
+        .catch(function(err) {
+          setStatus("Gagal rekam: " + err.message);
+        });
+    }
+
+    function parseDelimitedText(text, forcedSep) {
+      var rows = [];
+      var cur = [];
+      var val = "";
+      var inQuotes = false;
+      var sep = forcedSep || (text.indexOf("\t") > -1 ? "\t" : (text.indexOf(";") > -1 && text.indexOf(",") === -1 ? ";" : ","));
+
+      for (var i = 0; i < text.length; i++) {
+        var ch = text[i];
+        var next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            val += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            val += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === sep) {
+            cur.push(val.trim());
+            val = "";
+          } else if (ch === "\r" && next === "\n") {
+            cur.push(val.trim());
+            rows.push(cur);
+            cur = [];
+            val = "";
+            i++;
+          } else if (ch === "\n" || ch === "\r") {
+            cur.push(val.trim());
+            rows.push(cur);
+            cur = [];
+            val = "";
+          } else {
+            val += ch;
+          }
+        }
+      }
+      if (val.length > 0 || cur.length > 0) {
+        cur.push(val.trim());
+        rows.push(cur);
+      }
+      return rows.filter(function(r) { return r.some(function(c) { return c !== ""; }); });
+    }
+
+    function bacaFileUpload(file) {
+      return new Promise(function(resolve, reject) {
+        if (!file) return resolve([]);
+        var ext = (file.name || "").split(".").pop().toLowerCase();
+        var isSpreadsheet = ["xlsx", "xls", "ods"].indexOf(ext) > -1;
+
+        var reader = new FileReader();
+        if (isSpreadsheet && typeof XLSX !== "undefined") {
+          reader.onload = function(e) {
+            try {
+              var data = new Uint8Array(e.target.result);
+              var wb = XLSX.read(data, { type: "array" });
+              var firstSheet = wb.SheetNames[0];
+              var ws = wb.Sheets[firstSheet];
+              var aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: "" });
+              var cleaned = aoa
+                .map(function(r) { return r.map(function(c) { return String(c ?? "").trim(); }); })
+                .filter(function(r) { return r.some(function(c) { return c !== ""; }); });
+              resolve(cleaned);
+            } catch (err) {
+              reject(new Error("Gagal membaca spreadsheet " + file.name + ": " + err.message));
+            }
+          };
+          reader.onerror = function() { reject(new Error("Gagal membaca file " + file.name)); };
+          reader.readAsArrayBuffer(file);
+        } else {
+          reader.onload = function(e) {
+            var sep = ext === "tsv" ? "\t" : null;
+            resolve(parseDelimitedText(e.target.result || "", sep));
+          };
+          reader.onerror = function() { reject(new Error("Gagal membaca file " + file.name)); };
+          reader.readAsText(file);
+        }
+      });
+    }
+
+    async function kirimUploadDanRekam() {
+      try {
+        setStatus("Membaca file upload...");
+        var tglAcuan = document.getElementById("tglAcuan").value;
+        var [ohRows, slRows, salesRows, poRows, masterSupplierRows] = await Promise.all([
+          bacaFileUpload(document.getElementById("fileOH").files[0]),
+          bacaFileUpload(document.getElementById("fileSL").files[0]),
+          bacaFileUpload(document.getElementById("fileSales").files[0]),
+          bacaFileUpload(document.getElementById("filePO").files[0]),
+          bacaFileUpload(document.getElementById("fileMaster").files[0])
+        ]);
+
+        setStatus("Mengirim data ke server & memproses...");
+        var payload = {
+          tanggalAcuan: tglAcuan,
+          ohRows: ohRows,
+          slRows: slRows,
+          salesRows: salesRows,
+          poRows: poRows,
+          masterSupplierRows: masterSupplierRows
+        };
+
+        panggilApiMonstock("uploadDanRekam", { payload: payload })
+          .then(function(hasil) {
+            updateKPI(hasil);
+            if (hasil && hasil.tabs) {
+              STATE.tabs = Object.assign(STATE.tabs, hasil.tabs);
+            }
+            renderTabelAktif();
+            setStatus("Upload & rekam sukses (" + hasil.tanggalRekam + ").");
+          })
+          .catch(function(err) {
+            setStatus("Error proses upload: " + err.message);
+          });
+      } catch (err) {
+        setStatus(err.message);
+      }
+    }
+
+    function updateKPI(res) {
+      if (!res) return;
+      document.getElementById("tglInfo").textContent = "Tanggal Acuan: " + (res.tanggalRekam || "-");
+      document.getElementById("kpiTotal").textContent = res.totalMonitoring ?? 0;
+      document.getElementById("kpiReorder").textContent = res.totalReorder ?? 0;
+      document.getElementById("kpiSudahPO").textContent = res.totalSudahPO ?? 0;
+      document.getElementById("kpiOverstock").textContent = res.totalOverstock ?? 0;
+      document.getElementById("kpiOOS").textContent = res.totalOOS ?? 0;
+      document.getElementById("kpiFillRate").textContent = (res.fillRate ?? 0) + "%";
+    }
+
+    function renderGrafikRingkas(headers, rows) {
+      var container = document.getElementById("ringkasanGrafik");
+      var idxReorder = headers.indexOf("STATUS_REORDER");
+      var idxKet = headers.indexOf("KATEGORI_KETAHANAN");
+
+      if (idxReorder === -1 && idxKet === -1) {
+        container.style.display = "none";
+        return;
+      }
+      container.style.display = "grid";
+
+      var warnaMap = {
+        "REORDER": "#dc2626",
+        "SUDAH PO": "#2563eb",
+        "TAHAN (CEK UMUR)": "#d97706",
+        "DEAD STOCK / BARU": "#64748b",
+        "AMAN": "#16a34a",
+        "PERLU RESTOCK": "#d97706",
+        "OVERSTOCK": "#dc2626",
+        "OPTIMAL": "#16a34a"
+      };
+
+      function bangunBar(colIdx, targetId) {
+        var el = document.getElementById(targetId);
+        if (colIdx === -1) {
+          el.innerHTML = '<div style="font-size:11px;color:#64748b;">Kolom tidak tersedia pada tab ini.</div>';
+          return;
+        }
+        var counts = {};
+        rows.forEach(function(r) {
+          var key = String(r[colIdx] || "").trim() || "(Kosong)";
+          counts[key] = (counts[key] || 0) + 1;
+        });
+        var entries = Object.keys(counts).sort(function(a, b) { return counts[b] - counts[a]; });
+        var total = rows.length || 1;
+
+        if (!entries.length) {
+          el.innerHTML = '<div style="font-size:11px;color:#64748b;">Tidak ada data pada hasil filter.</div>';
+          return;
+        }
+
+        el.innerHTML = entries.map(function(k) {
+          var jml = counts[k];
+          var pct = ((jml / total) * 100).toFixed(1);
+          var warna = warnaMap[k.toUpperCase()] || "#1e3a5f";
+          return '<div class="bar-row">' +
+            '<div class="bar-meta"><span><strong>' + k + '</strong></span><span>' + jml + ' item (' + pct + '%)</span></div>' +
+            '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%;background:' + warna + ';"></div></div>' +
+            '</div>';
+        }).join("");
+      }
+
+      bangunBar(idxReorder, "grafikStatusReorder");
+      bangunBar(idxKet, "grafikKategoriKetahanan");
+    }
+
+    function simpanCatatanBaris(plu, inputId) {
+      var inputEl = document.getElementById(inputId);
+      if (!inputEl) return;
+      var catatanBaru = inputEl.value.trim();
+
+      setStatus("Menyimpan catatan untuk PLU " + plu + "...");
+      panggilApiMonstock("simpanCatatan", { plu: plu, catatan: catatanBaru })
+        .then(function(res) {
+          var monRows = STATE.tabs.monitoringAvg || [];
+          if (monRows.length > 1) {
+            var colIdx = monRows[0].indexOf("CATATAN_USER");
+            if (colIdx >= 0) {
+              for (var i = 1; i < monRows.length; i++) {
+                if (String(monRows[i][0] || "").trim() === res.plu) {
+                  monRows[i][colIdx] = res.catatan;
+                  break;
+                }
+              }
+            }
+          }
+          setStatus("Catatan PLU " + res.plu + " tersimpan.");
+        })
+        .catch(function(err) {
+          setStatus("Gagal simpan catatan: " + err.message);
+        });
+    }
+
+    function formatBadge(val) {
+      var up = String(val || "").toUpperCase();
+      if (up === "REORDER") return '<span class="badge st-reorder">' + val + '</span>';
+      if (up === "SUDAH PO" || up.indexOf("PO ") === 0) return '<span class="badge st-po">' + val + '</span>';
+      if (up.indexOf("TAHAN") !== -1 || up === "OVERSTOCK" || up === "PERLU RESTOCK") {
+        return '<span class="badge st-tahan">' + val + '</span>';
+      }
+      if (up.indexOf("DEAD STOCK") !== -1) {
+        return '<span class="badge st-dead">' + val + '</span>';
+      }
+      if (up === "AMAN" || up === "OPTIMAL" || up === "SESUAI") {
+        return '<span class="badge st-aman">' + val + '</span>';
+      }
+      return val;
+    }
+
+    function bukaMenuFilter(evt, colIdx, colName) {
+      evt.stopPropagation();
+      var rawRows = STATE.tabs[STATE.activeTab] || [];
+      if (rawRows.length <= 1) return;
+
+      var vs = getTabViewState(STATE.activeTab);
+      var uniqMap = {};
+      for (var i = 1; i < rawRows.length; i++) {
+        var v = rawRows[i][colIdx] !== undefined ? String(rawRows[i][colIdx]) : "";
+        uniqMap[v] = true;
+      }
+      var uniqArr = Object.keys(uniqMap).sort(function(a, b) {
+        return a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+      });
+
+      var activeList = vs.colFilters[colIdx];
+      var selected = new Set(activeList ? activeList : uniqArr);
+
+      MENU_STATE.colIdx = colIdx;
+      MENU_STATE.colName = colName;
+      MENU_STATE.allUniqueValues = uniqArr;
+      MENU_STATE.selectedSet = selected;
+
+      document.getElementById("menuColTitle").textContent = "Filter & Urutkan: " + colName;
+      document.getElementById("menuSearchVal").value = "";
+      renderDaftarNilaiMenu();
+
+      var menu = document.getElementById("filterMenu");
+      menu.style.display = "block";
+      var rect = evt.target.getBoundingClientRect();
+      var left = Math.min(rect.left, window.innerWidth - menu.offsetWidth - 14);
+      var top = Math.min(rect.bottom + 4, window.innerHeight - menu.offsetHeight - 14);
+      menu.style.left = Math.max(10, left) + "px";
+      menu.style.top = Math.max(10, top) + "px";
+    }
+
+    function tutupMenuFilter() {
+      var menu = document.getElementById("filterMenu");
+      if (menu) menu.style.display = "none";
+    }
+
+    function renderDaftarNilaiMenu() {
+      var q = (document.getElementById("menuSearchVal").value || "").trim().toLowerCase();
+      var container = document.getElementById("menuValueList");
+      var list = MENU_STATE.allUniqueValues.filter(function(v) {
+        return !q || v.toLowerCase().indexOf(q) !== -1;
+      });
+
+      container.innerHTML = list.map(function(v) {
+        var checked = MENU_STATE.selectedSet.has(v) ? "checked" : "";
+        var label = v === "" ? "(Kosong)" : v;
+        var encoded = encodeURIComponent(v);
+        return '<label class="val-item"><input type="checkbox" ' + checked + ' onchange="toggleSatuNilai(\'' + encoded + '\', this.checked)" /><span>' + label + '</span></label>';
+      }).join("") || '<div style="font-size:11px;color:#64748b;padding:4px;">Tidak ada nilai cocok.</div>';
+    }
+
+    function toggleSatuNilai(encodedVal, isChecked) {
+      var v = decodeURIComponent(encodedVal);
+      if (isChecked) MENU_STATE.selectedSet.add(v);
+      else MENU_STATE.selectedSet.delete(v);
+    }
+
+    function toggleSemuaNilaiMenu(pilihSemua) {
+      var q = (document.getElementById("menuSearchVal").value || "").trim().toLowerCase();
+      MENU_STATE.allUniqueValues.forEach(function(v) {
+        if (!q || v.toLowerCase().indexOf(q) !== -1) {
+          if (pilihSemua) MENU_STATE.selectedSet.add(v);
+          else MENU_STATE.selectedSet.delete(v);
+        }
+      });
+      renderDaftarNilaiMenu();
+    }
+
+    function setSortKolom(dir) {
+      var vs = getTabViewState(STATE.activeTab);
+      vs.sort = { colIdx: MENU_STATE.colIdx, dir: dir };
+      terapkanFilterKolomAktif();
+    }
+
+    function bersihkanFilterKolomAktif() {
+      var vs = getTabViewState(STATE.activeTab);
+      delete vs.colFilters[MENU_STATE.colIdx];
+      if (vs.sort && vs.sort.colIdx === MENU_STATE.colIdx) vs.sort = null;
+      vs.page = 1;
+      tutupMenuFilter();
+      renderTabelAktif();
+    }
+
+    function terapkanFilterKolomAktif() {
+      var vs = getTabViewState(STATE.activeTab);
+      var colIdx = MENU_STATE.colIdx;
+      if (MENU_STATE.selectedSet.size === MENU_STATE.allUniqueValues.length) {
+        delete vs.colFilters[colIdx];
+      } else {
+        vs.colFilters[colIdx] = Array.from(MENU_STATE.selectedSet);
+      }
+      vs.page = 1;
+      tutupMenuFilter();
+      renderTabelAktif();
+    }
+
+    function parseSortNumber(val) {
+      var cleaned = String(val || "").trim().replace(/\s+/g, "").replace(/\./g, "").replace(",", ".");
+      if (cleaned === "" || isNaN(Number(cleaned))) return null;
+      return Number(cleaned);
+    }
+
+    function getProporsiKolom(headerName, tabKey) {
+      var h = String(headerName || "").trim().toUpperCase();
+
+      if (tabKey === "kamus") {
+        if (h.indexOf("ISTILAH") !== -1) return { min: 190, max: 260, wrap: false };
+        if (h.indexOf("RUMUS") !== -1) return { min: 300, max: 440, wrap: true };
+        return { min: 320, max: 480, wrap: true };
+      }
+
+      if (h === "NO_URUT") return { min: 68, max: 78, wrap: false };
+      if (h === "PLU" || h === "LOKASI" || h === "C2" || h === "TAG" || h === "KELAS_ABC_XYZ") {
+        return { min: 82, max: 115, wrap: false };
+      }
+      if (h === "NAMA_ITEM" || h === "SUPPLIER") {
+        return { min: 210, max: 300, wrap: false };
+      }
+      if (h === "CATATAN_PKM") {
+        return { min: 240, max: 360, wrap: false };
+      }
+      if (h === "CATATAN_USER") {
+        return { min: 235, max: 265, wrap: false };
+      }
+      if (h === "STATUS_REORDER" || h === "KATEGORI_KETAHANAN" || h === "STATUS_PO" || h === "REVIEW_PKM") {
+        return { min: 145, max: 190, wrap: false };
+      }
+      return { min: 105, max: 165, wrap: false };
+    }
+
+    function getBarisTerfilterAktif() {
+      var rawRows = STATE.tabs[STATE.activeTab] || [];
+      if (!rawRows || rawRows.length === 0) {
+        return { headers: [], rows: [] };
+      }
+
+      var headers = rawRows[0];
+      var bodyRows = rawRows.slice(1);
+      var vs = getTabViewState(STATE.activeTab);
+      var q = (document.getElementById("cariTeks").value || "").trim().toLowerCase();
+
+      var filterColsIdx = Object.keys(vs.colFilters);
+      var filtered = bodyRows.filter(function(row) {
+        if (q) {
+          var joined = row.join(" ").toLowerCase();
+          if (joined.indexOf(q) === -1) return false;
+        }
+        for (var i = 0; i < filterColsIdx.length; i++) {
+          var cIdx = Number(filterColsIdx[i]);
+          var allowed = vs.colFilters[cIdx];
+          if (allowed && allowed.length > 0) {
+            var cellVal = row[cIdx] !== undefined ? String(row[cIdx]) : "";
+            if (allowed.indexOf(cellVal) === -1) return false;
+          }
+        }
+        return true;
+      });
+
+      if (vs.sort) {
+        var sIdx = vs.sort.colIdx;
+        var mult = vs.sort.dir === "desc" ? -1 : 1;
+        filtered.sort(function(a, b) {
+          var va = a[sIdx] !== undefined ? String(a[sIdx]) : "";
+          var vb = b[sIdx] !== undefined ? String(b[sIdx]) : "";
+          var na = parseSortNumber(va);
+          var nb = parseSortNumber(vb);
+          if (na !== null && nb !== null) {
+            return (na - nb) * mult;
+          }
+          return va.localeCompare(vb, undefined, { numeric: true, sensitivity: "base" }) * mult;
+        });
+      }
+
+      return { headers: headers, rows: filtered };
+    }
+
+    function escapeCsvCell(val) {
+      var str = val === null || val === undefined ? "" : String(val);
+      if (/[",\r\n]/.test(str)) {
+        return '"' + str.replace(/"/g, '""') + '"';
+      }
+      return str;
+    }
+
+    function exportTabelAktif(format) {
+      var data = getBarisTerfilterAktif();
+      if (!data.headers.length || !data.rows.length) {
+        setStatus("Tidak ada baris data untuk diekspor.");
+        return;
+      }
+
+      var tgl = (document.getElementById("tglAcuan").value || new Date().toISOString().substring(0, 10));
+      var baseName = "MONSTOCK_" + STATE.activeTab + "_" + tgl;
+      var aoa = [data.headers].concat(data.rows);
+
+      if (format === "xlsx") {
+        if (typeof XLSX === "undefined") {
+          setStatus("Library XLSX belum termuat; gunakan Download CSV.");
+          return;
+        }
+        var wb = XLSX.utils.book_new();
+        var ws = XLSX.utils.aoa_to_sheet(aoa);
+        XLSX.utils.book_append_sheet(wb, ws, STATE.activeTab.substring(0, 31));
+        XLSX.writeFile(wb, baseName + ".xlsx");
+        setStatus("Berhasil mengunduh " + baseName + ".xlsx (" + data.rows.length + " baris).");
+        return;
+      }
+
+      var csvContent = "\uFEFF" + aoa.map(function(r) {
+        return r.map(escapeCsvCell).join(",");
+      }).join("\r\n");
+      var blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement("a");
+      link.href = url;
+      link.download = baseName + ".csv";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+      setStatus("Berhasil mengunduh " + baseName + ".csv (" + data.rows.length + " baris).");
+    }
+
+    function salinTeksKeClipboard(teks) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(teks).catch(function() {
+          return salinViaTextareaFallback(teks);
+        });
+      }
+      return Promise.resolve(salinViaTextareaFallback(teks));
+    }
+
+    function salinViaTextareaFallback(teks) {
+      var ta = document.createElement("textarea");
+      ta.value = teks;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch (e) {
+        ok = false;
+      }
+      document.body.removeChild(ta);
+      if (!ok) {
+        throw new Error("Browser memblokir akses clipboard.");
+      }
+      return true;
+    }
+
+    function salinDaftarPluAktif() {
+      var data = getBarisTerfilterAktif();
+      if (!data.headers.length || !data.rows.length) {
+        setStatus("Tidak ada data PLU untuk disalin.");
+        return;
+      }
+
+      var pluColIdx = -1;
+      for (var i = 0; i < data.headers.length; i++) {
+        if (String(data.headers[i] || "").trim().toUpperCase() === "PLU") {
+          pluColIdx = i;
+          break;
+        }
+      }
+
+      if (pluColIdx === -1) {
+        setStatus("Tab aktif ini tidak memiliki kolom PLU.");
+        return;
+      }
+
+      var seen = {};
+      var daftarPlu = [];
+      for (var r = 0; r < data.rows.length; r++) {
+        var plu = String(data.rows[r][pluColIdx] || "").trim();
+        if (plu && !seen[plu]) {
+          seen[plu] = true;
+          daftarPlu.push(plu);
+        }
+      }
+
+      if (!daftarPlu.length) {
+        setStatus("Daftar PLU kosong pada hasil filter saat ini.");
+        return;
+      }
+
+      salinTeksKeClipboard(daftarPlu.join("\n"))
+        .then(function() {
+          setStatus("Menyalin " + daftarPlu.length + " PLU unik ke clipboard.");
+        })
+        .catch(function(err) {
+          setStatus("Gagal menyalin PLU: " + err.message);
+        });
+    }
+
+    function renderTabelAktif() {
+      var thead = document.querySelector("#tabelData thead");
+      var tbody = document.querySelector("#tabelData tbody");
+      var data = getBarisTerfilterAktif();
+      var headers = data.headers;
+      var filtered = data.rows;
+
+      if (!headers || headers.length === 0) {
+        thead.innerHTML = "";
+        tbody.innerHTML = '<tr><td style="padding:14px;">Belum ada data pada tab ini.</td></tr>';
+        document.getElementById("ringkasanGrafik").style.display = "none";
+        document.getElementById("infoHalaman").textContent = "Halaman 0 dari 0";
+        document.getElementById("btnPrevPage").disabled = true;
+        document.getElementById("btnNextPage").disabled = true;
+        return;
+      }
+
+      renderGrafikRingkas(headers, filtered);
+
+      var vs = getTabViewState(STATE.activeTab);
+      var filterColsIdx = Object.keys(vs.colFilters);
+      var badgeCols = ["STATUS_REORDER", "KATEGORI_KETAHANAN", "STATUS_PO", "REVIEW_PKM"];
+
+      var totalRows = filtered.length;
+      var perPage = vs.pageSize === "ALL" ? Math.max(totalRows, 1) : (Number(vs.pageSize) || 100);
+      var totalPages = Math.max(1, Math.ceil(totalRows / perPage));
+      if (vs.page > totalPages) vs.page = totalPages;
+      var startIdx = (vs.page - 1) * perPage;
+      var endIdx = vs.pageSize === "ALL" ? totalRows : Math.min(totalRows, startIdx + perPage);
+      var pageRows = filtered.slice(startIdx, endIdx);
+
+      var colSpecs = headers.map(function(h) { return getProporsiKolom(h, STATE.activeTab); });
+      var stickyLefts = [];
+      var accLeft = 0;
+      for (var k = 0; k < Math.min(3, colSpecs.length); k++) {
+        stickyLefts.push(accLeft);
+        accLeft += colSpecs[k].min;
+      }
+
+      thead.innerHTML = "<tr>" + headers.map(function(h, cIdx) {
+        var spec = colSpecs[cIdx];
+        var hasF = !!vs.colFilters[cIdx];
+        var isSorted = vs.sort && vs.sort.colIdx === cIdx;
+        var arrow = isSorted ? (vs.sort.dir === "asc" ? " ▲" : " ▼") : " ▾";
+        var clsBtn = (hasF || isSorted) ? "filter-trig active-filter" : "filter-trig";
+        var safeName = String(h).replace(/'/g, "\\'");
+
+        var isSticky = cIdx < 3;
+        var thClasses = [];
+        if (isSticky) thClasses.push("sticky-col");
+        if (cIdx === 2) thClasses.push("sticky-last");
+
+        var styleArr = ["min-width:" + spec.min + "px", "max-width:" + spec.max + "px"];
+        if (isSticky) styleArr.push("left:" + stickyLefts[cIdx] + "px", "width:" + spec.min + "px");
+
+        return '<th class="' + thClasses.join(" ") + '" style="' + styleArr.join(";") + '">' +
+          '<div class="th-inner"><span>' + h + '</span>' +
+          '<button type="button" class="' + clsBtn + '" onclick="bukaMenuFilter(event, ' + cIdx + ', \'' + safeName + '\')">' + arrow + '</button>' +
+          '</div></th>';
+      }).join("") + "</tr>";
+
+      var infoParts = [];
+      if (filterColsIdx.length > 0) infoParts.push("Filter aktif pada " + filterColsIdx.length + " kolom");
+      if (vs.sort) infoParts.push("Urutan: " + headers[vs.sort.colIdx] + " (" + vs.sort.dir.toUpperCase() + ")");
+      var shownRange = totalRows > 0 ? ((startIdx + 1) + "–" + endIdx) : "0";
+      infoParts.push("Menampilkan " + shownRange + " dari " + totalRows + " baris");
+      document.getElementById("infoFilterAktif").textContent = infoParts.join(" · ");
+
+      document.getElementById("infoHalaman").textContent = "Halaman " + vs.page + " dari " + totalPages + " (" + totalRows + " baris)";
+      document.getElementById("btnPrevPage").disabled = vs.page <= 1;
+      document.getElementById("btnNextPage").disabled = vs.page >= totalPages;
+
+      var pluIdx = headers.indexOf("PLU");
+
+      tbody.innerHTML = pageRows.map(function(row, rOffset) {
+        var pluVal = pluIdx >= 0 ? String(row[pluIdx] || "").trim() : "";
+        return "<tr>" + headers.map(function(h, cIdx) {
+          var spec = colSpecs[cIdx];
+          var cell = row[cIdx] !== undefined ? row[cIdx] : "";
+          var content = "";
+
+          if (STATE.activeTab === "monitoringAvg" && h === "CATATAN_USER" && pluVal) {
+            var inputId = "catatan_" + vs.page + "_" + rOffset + "_" + cIdx;
+            var safeVal = String(cell).replace(/"/g, "&quot;");
+            var safePlu = pluVal.replace(/'/g, "\\'");
+            content = '<div class="catatan-box">' +
+              '<input type="text" id="' + inputId + '" class="catatan-input" value="' + safeVal + '" placeholder="Tulis catatan..." onkeydown="if(event.key===\'Enter\'){event.preventDefault();simpanCatatanBaris(\'' + safePlu + '\',\'' + inputId + '\')}" />' +
+              '<button type="button" class="btn btn-primary btn-sm" onclick="simpanCatatanBaris(\'' + safePlu + '\',\'' + inputId + '\')">Simpan</button>' +
+              '</div>';
+          } else {
+            content = badgeCols.indexOf(h) > -1 ? formatBadge(cell) : cell;
+          }
+
+          var isSticky = cIdx < 3;
+          var tdClasses = [];
+          if (isSticky) tdClasses.push("sticky-col");
+          if (cIdx === 2) tdClasses.push("sticky-last");
+
+          var styleArr = ["min-width:" + spec.min + "px", "max-width:" + spec.max + "px"];
+          if (isSticky) styleArr.push("left:" + stickyLefts[cIdx] + "px", "width:" + spec.min + "px");
+          if (spec.wrap) {
+            styleArr.push("white-space:normal", "line-height:1.35");
+          } else {
+            styleArr.push("overflow:hidden", "text-overflow:ellipsis");
+          }
+
+          var titleAttr = (!spec.wrap && h !== "CATATAN_USER" && String(cell).length > 18) ? ' title="' + String(cell).replace(/"/g, "&quot;") + '"' : "";
+          return '<td class="' + tdClasses.join(" ") + '" style="' + styleArr.join(";") + '"' + titleAttr + '>' + content + '</td>';
+        }).join("") + "</tr>";
+      }).join("") || '<tr><td colspan="' + headers.length + '" style="padding:14px;">Tidak ada data yang cocok dengan filter.</td></tr>';
+    }
+  </script>
+</body>
+</html>
