@@ -21,7 +21,7 @@
       padding: 14px 16px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(0,0,0,0.04);
     }
 
-    /* Login Overlay */
+    /* Login Screen */
     .login-wrap {
       min-height: calc(100vh - 64px); display: flex; align-items: center; justify-content: center; padding: 20px;
     }
@@ -181,7 +181,7 @@
   <div class="login-wrap" id="loginScreen">
     <form class="login-card" onsubmit="prosesLogin(event)">
       <h2>Login MONSTOCK</h2>
-      <p>Masuk menggunakan akun yang terdaftar di server Apps Script.</p>
+      <p>Masuk menggunakan username dan password yang terdaftar.</p>
       <div class="field">
         <label for="loginUser">Username</label>
         <input type="text" id="loginUser" autocomplete="username" required placeholder="Masukkan username" />
@@ -315,8 +315,7 @@
   </div>
 
   <script>
-    // Ganti dengan URL Web App Google Apps Script hasil deploy (doPost)
-    var WEB_APP_URL = "TEMPEL_URL_WEB_APP_APPS_SCRIPT_ANDA_DI_SINI";
+    var WEB_APP_URL = "https://script.google.com/macros/s/AKfycbw5AoF4k5Gg-_olUaFO_uiTZjkiROU9RspITMyiWtR3CXag9Zv-2s_k67ZALRrbR15Zng/exec";
     var SESSION_STORAGE_KEY = "MONSTOCK_SESSION_V1";
 
     var STATE = {
@@ -398,10 +397,6 @@
     }
 
     function panggilApiMonstock(action, extraData) {
-      if (!WEB_APP_URL || WEB_APP_URL.indexOf("TEMPEL_URL_") === 0) {
-        return Promise.reject(new Error("WEB_APP_URL belum diisi di index.html."));
-      }
-
       var payload = Object.assign({ action: action }, extraData || {});
       if (action !== "login" && STATE.token) {
         payload.token = STATE.token;
