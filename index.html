@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MONSTOCK - Upload & Monitoring Stok</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#1e3a5f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MONSTOCK" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     * { box-sizing: border-box; font-family: "Segoe UI", Arial, sans-serif; }
@@ -173,6 +178,7 @@
     </div>
     <div class="header-right">
       <div id="tglInfo">Tanggal Acuan: -</div>
+      <button type="button" id="btnInstallApp" class="btn btn-light btn-sm" style="display:none;" onclick="instalAplikasiPwa()">Install App</button>
       <div id="userInfoBadge" style="display:none;">User: <strong id="aktifUserLabel">-</strong></div>
       <button type="button" id="btnLogout" class="btn btn-light btn-sm" style="display:none;" onclick="logoutMonstock()">Logout</button>
     </div>
@@ -317,6 +323,7 @@
   <script>
     var WEB_APP_URL = "https://script.google.com/macros/s/AKfycbw5AoF4k5Gg-_olUaFO_uiTZjkiROU9RspITMyiWtR3CXag9Zv-2s_k67ZALRrbR15Zng/exec";
     var SESSION_STORAGE_KEY = "MONSTOCK_SESSION_V1";
+    var deferredPwaPrompt = null;
 
     var STATE = {
       token: "",
@@ -339,6 +346,23 @@
       allUniqueValues: [],
       selectedSet: new Set()
     };
+
+    window.addEventListener("beforeinstallprompt", function(e) {
+      e.preventDefault();
+      deferredPwaPrompt = e;
+      var btn = document.getElementById("btnInstallApp");
+      if (btn) btn.style.display = "inline-block";
+    });
+
+    function instalAplikasiPwa() {
+      if (!deferredPwaPrompt) return;
+      deferredPwaPrompt.prompt();
+      deferredPwaPrompt.userChoice.finally(function() {
+        deferredPwaPrompt = null;
+        var btn = document.getElementById("btnInstallApp");
+        if (btn) btn.style.display = "none";
+      });
+    }
 
     document.addEventListener("DOMContentLoaded", function() {
       var today = new Date().toISOString().substring(0, 10);
@@ -1184,6 +1208,14 @@
           return '<td class="' + tdClasses.join(" ") + '" style="' + styleArr.join(";") + '"' + titleAttr + '>' + content + '</td>';
         }).join("") + "</tr>";
       }).join("") || '<tr><td colspan="' + headers.length + '" style="padding:14px;">Tidak ada data yang cocok dengan filter.</td></tr>';
+    }
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function() {
+        navigator.serviceWorker.register("./sw.js").catch(function(err) {
+          console.log("SW gagal didaftarkan:", err);
+        });
+      });
     }
   </script>
 </body>
