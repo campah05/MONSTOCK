@@ -179,7 +179,7 @@
       z-index: 10000; display: none; align-items: center; justify-content: center; padding: 14px;
     }
     .modal-card {
-      width: 100%; max-width: 520px; background: #fff; border-radius: 10px;
+      width: 100%; max-width: 580px; background: #fff; border-radius: 10px;
       border: 1px solid #e2e8f0; box-shadow: 0 18px 36px rgba(15, 23, 42, 0.25);
       overflow: hidden;
     }
@@ -785,10 +785,11 @@
 
       if (listPo && listPo.length > 0) {
         html += '<table class="po-table"><thead><tr>' +
-          '<th>Tanggal Tiba</th><th>Sisa Hari</th><th>Qty (PCS)</th><th>Qty (CRT)</th>' +
+          '<th>No. PO</th><th>Tanggal Tiba</th><th>Sisa Hari</th><th>Qty (PCS)</th><th>Qty (CRT)</th>' +
           '</tr></thead><tbody>' +
           listPo.map(function(p) {
             return '<tr>' +
+              '<td><strong>' + (p.noPo || "-") + '</strong></td>' +
               '<td>' + (p.tanggalTiba || "-") + '</td>' +
               '<td>' + (p.hari !== undefined ? p.hari + " hari" : "-") + '</td>' +
               '<td>' + (p.qtyPcs !== undefined ? p.qtyPcs : "-") + '</td>' +
@@ -799,7 +800,7 @@
       } else {
         html += '<div style="padding:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;color:#475569;">' +
           (String(rowObj.statusPo || "").toUpperCase() === "ADA PO"
-            ? 'Tercatat <strong>ADA PO (' + (rowObj.poCrt || "0") + ' CRT)</strong> pada Monitoring. Untuk menampilkan rincian tanggal tiba per PO, pastikan backend <code>MONSTOCK.gs</code> mengirimkan objek <code>poUpcoming</code> di <code>ambilData</code>.'
+            ? 'Tercatat <strong>ADA PO (' + (rowObj.poCrt || "0") + ' CRT)</strong> pada Monitoring. Klik <strong>Muat Ulang Semua Tab</strong> setelah memperbarui <code>MONSTOCK.gs</code> agar No. PO dan tanggal tiba muncul.'
             : 'Tidak ada PO aktif yang akan datang untuk PLU ini.') +
           '</div>';
       }
@@ -1243,7 +1244,6 @@
 
       var colSpecs = headers.map(function(h) { return getProporsiKolom(h, STATE.activeTab); });
 
-      // Freeze kolom dibatasi hanya sampai NAMA_ITEM
       var namaItemIdx = headers.findIndex(function(h) {
         return String(h || "").trim().toUpperCase() === "NAMA_ITEM";
       });
@@ -1334,7 +1334,6 @@
         }).join("") + "</tr>";
       }).join("") || '<tr><td colspan="' + headers.length + '" style="padding:14px;">Tidak ada data yang cocok dengan filter.</td></tr>';
 
-      // Pasang klik baris untuk membuka detail PO mendatang
       tbody.querySelectorAll("tr.clickable-row").forEach(function(tr) {
         tr.addEventListener("click", function() {
           var offset = Number(tr.getAttribute("data-r-offset"));
