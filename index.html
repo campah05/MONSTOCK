@@ -68,7 +68,7 @@
     .kpi-card .val { font-size: 18px; font-weight: 700; margin-top: 4px; color: #0f172a; }
 
     .chart-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; margin-bottom: 14px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-bottom: 14px;
     }
     .chart-card {
       background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px;
@@ -88,7 +88,8 @@
     .tab-btn.active { background: #1e3a5f; color: #fff; border-color: #1e3a5f; }
     .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
     .table-wrap {
-      overflow: auto; max-height: 540px; border: 1px solid #e2e8f0; border-radius: 6px; position: relative;
+      overflow: auto; max-height: 540px; border: 1px solid #e2e8f0; border-radius: 6px;
+      position: relative; -webkit-overflow-scrolling: touch;
     }
     table {
       width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px;
@@ -104,13 +105,16 @@
     td.sticky-col {
       position: sticky; background: #fff; z-index: 1;
     }
+    tbody tr.clickable-row { cursor: pointer; }
+    tbody tr.clickable-row:hover td { background: #eff6ff; }
+    tbody tr.clickable-row:hover td.sticky-col { background: #eff6ff; }
     tr:nth-child(even) td { background: #f8fafc; }
     tr:nth-child(even) td.sticky-col { background: #f8fafc; }
     th.sticky-col {
       position: sticky; top: 0; z-index: 4; background: #1e3a5f;
     }
     td.sticky-last, th.sticky-last {
-      box-shadow: 2px 0 4px -2px rgba(15, 23, 42, 0.22);
+      box-shadow: 2px 0 5px -2px rgba(15, 23, 42, 0.25);
     }
 
     .catatan-box {
@@ -145,7 +149,7 @@
     .status-msg { font-size: 12px; color: #0f766e; font-weight: 600; }
 
     .filter-menu {
-      position: fixed; z-index: 9999; width: 255px; max-height: 390px;
+      position: fixed; z-index: 9999; width: 255px; max-width: calc(100vw - 20px); max-height: 390px;
       background: #fff; border: 1px solid #cbd5e1; border-radius: 8px;
       box-shadow: 0 10px 25px rgba(15,23,42,0.18); padding: 10px; display: none;
     }
@@ -168,6 +172,47 @@
       display: flex; align-items: center; gap: 6px; font-size: 11px; padding: 3px 2px; cursor: pointer;
     }
     .menu-footer { display: flex; justify-content: flex-end; gap: 6px; }
+
+    /* Modal Detail PO */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+      z-index: 10000; display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-card {
+      width: 100%; max-width: 520px; background: #fff; border-radius: 10px;
+      border: 1px solid #e2e8f0; box-shadow: 0 18px 36px rgba(15, 23, 42, 0.25);
+      overflow: hidden;
+    }
+    .modal-header {
+      background: #1e3a5f; color: #fff; padding: 12px 16px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .modal-header h3 { margin: 0; font-size: 14px; }
+    .modal-body { padding: 14px 16px; max-height: 65vh; overflow-y: auto; font-size: 12px; }
+    .po-meta {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px; margin-bottom: 12px;
+    }
+    .po-meta .lbl { font-size: 10px; color: #64748b; text-transform: uppercase; }
+    .po-meta .val { font-size: 12px; font-weight: 700; color: #0f172a; margin-top: 2px; }
+    .po-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .po-table th, .po-table td {
+      min-width: auto; padding: 7px 8px; border: 1px solid #e2e8f0; text-align: left; position: static;
+    }
+    .po-table th { background: #e2e8f0; color: #0f172a; }
+    .modal-footer { padding: 10px 16px; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; }
+
+    /* Responsive HP */
+    @media (max-width: 768px) {
+      header { padding: 12px 14px; }
+      header h1 { font-size: 16px; }
+      .container { padding: 10px 10px; }
+      .panel { padding: 10px 12px; }
+      .table-wrap { max-height: 62vh; }
+      th, td { padding: 6px 8px; font-size: 11px; }
+      .chart-grid { grid-template-columns: 1fr; }
+      .po-meta { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -279,7 +324,7 @@
         <button type="button" class="btn btn-secondary btn-sm" onclick="salinDaftarPluAktif()">Salin PLU</button>
         <button type="button" class="btn btn-secondary btn-sm" onclick="exportTabelAktif('csv')">Download CSV</button>
         <button type="button" class="btn btn-success btn-sm" onclick="exportTabelAktif('xlsx')">Download XLSX</button>
-        <span id="infoFilterAktif" style="font-size:11px; color:#475569;">Header + 3 kolom kiri terkunci · Klik ▾ untuk Sort Asc/Desc atau pilih nilai.</span>
+        <span id="infoFilterAktif" style="font-size:11px; color:#475569;">Kolom terkunci sampai NAMA_ITEM · Klik baris item untuk lihat PO mendatang.</span>
       </div>
 
       <div class="table-wrap">
@@ -299,6 +344,7 @@
     </div>
   </div>
 
+  <!-- Filter & Sort Popup -->
   <div class="filter-menu" id="filterMenu" onclick="event.stopPropagation()">
     <div class="menu-title" id="menuColTitle">Kolom</div>
     <div class="sort-btns">
@@ -320,6 +366,20 @@
     </div>
   </div>
 
+  <!-- Modal Detail PO Mendatang -->
+  <div class="modal-backdrop" id="poModal" onclick="tutupModalPo()">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 id="poModalTitle">Detail PO Mendatang</h3>
+        <button type="button" class="btn btn-light btn-sm" onclick="tutupModalPo()">Tutup</button>
+      </div>
+      <div class="modal-body" id="poModalBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary btn-sm" onclick="tutupModalPo()">Selesai</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     var WEB_APP_URL = "https://script.google.com/macros/s/AKfycbw5AoF4k5Gg-_olUaFO_uiTZjkiROU9RspITMyiWtR3CXag9Zv-2s_k67ZALRrbR15Zng/exec";
     var SESSION_STORAGE_KEY = "MONSTOCK_SESSION_V1";
@@ -337,6 +397,7 @@
         masterSupplier: [],
         kamus: []
       },
+      poUpcoming: {},
       viewState: {}
     };
 
@@ -369,6 +430,9 @@
       document.getElementById("tglAcuan").value = today;
       document.addEventListener("click", function() {
         tutupMenuFilter();
+      });
+      window.addEventListener("resize", function() {
+        renderTabelAktif();
       });
 
       var saved = bacaSesiTersimpan();
@@ -540,6 +604,10 @@
       panggilApiMonstock("ambilData")
         .then(function(data) {
           if (data) {
+            if (data.poUpcoming) {
+              STATE.poUpcoming = data.poUpcoming;
+              delete data.poUpcoming;
+            }
             STATE.tabs = Object.assign(STATE.tabs, data);
           }
           renderTabelAktif();
@@ -673,6 +741,10 @@
           .then(function(hasil) {
             updateKPI(hasil);
             if (hasil && hasil.tabs) {
+              if (hasil.tabs.poUpcoming) {
+                STATE.poUpcoming = hasil.tabs.poUpcoming;
+                delete hasil.tabs.poUpcoming;
+              }
               STATE.tabs = Object.assign(STATE.tabs, hasil.tabs);
             }
             renderTabelAktif();
@@ -695,6 +767,49 @@
       document.getElementById("kpiOverstock").textContent = res.totalOverstock ?? 0;
       document.getElementById("kpiOOS").textContent = res.totalOOS ?? 0;
       document.getElementById("kpiFillRate").textContent = (res.fillRate ?? 0) + "%";
+    }
+
+    function bukaModalPo(rowObj) {
+      var plu = String(rowObj.plu || "").trim();
+      if (!plu) return;
+
+      document.getElementById("poModalTitle").textContent = "PO Mendatang — PLU " + plu;
+      var listPo = (STATE.poUpcoming && STATE.poUpcoming[plu]) ? STATE.poUpcoming[plu] : [];
+
+      var html = '<div class="po-meta">' +
+        '<div><div class="lbl">Nama Item</div><div class="val">' + (rowObj.nama || "-") + '</div></div>' +
+        '<div><div class="lbl">Supplier</div><div class="val">' + (rowObj.supplier || "-") + '</div></div>' +
+        '<div><div class="lbl">Status PO</div><div class="val">' + formatBadge(rowObj.statusPo || "-") + '</div></div>' +
+        '<div><div class="lbl">PO Outstanding (CRT)</div><div class="val">' + (rowObj.poCrt || "0") + ' CRT</div></div>' +
+        '</div>';
+
+      if (listPo && listPo.length > 0) {
+        html += '<table class="po-table"><thead><tr>' +
+          '<th>Tanggal Tiba</th><th>Sisa Hari</th><th>Qty (PCS)</th><th>Qty (CRT)</th>' +
+          '</tr></thead><tbody>' +
+          listPo.map(function(p) {
+            return '<tr>' +
+              '<td>' + (p.tanggalTiba || "-") + '</td>' +
+              '<td>' + (p.hari !== undefined ? p.hari + " hari" : "-") + '</td>' +
+              '<td>' + (p.qtyPcs !== undefined ? p.qtyPcs : "-") + '</td>' +
+              '<td>' + (p.qtyCrt !== undefined ? p.qtyCrt : "-") + '</td>' +
+              '</tr>';
+          }).join("") +
+          '</tbody></table>';
+      } else {
+        html += '<div style="padding:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;color:#475569;">' +
+          (String(rowObj.statusPo || "").toUpperCase() === "ADA PO"
+            ? 'Tercatat <strong>ADA PO (' + (rowObj.poCrt || "0") + ' CRT)</strong> pada Monitoring. Untuk menampilkan rincian tanggal tiba per PO, pastikan backend <code>MONSTOCK.gs</code> mengirimkan objek <code>poUpcoming</code> di <code>ambilData</code>.'
+            : 'Tidak ada PO aktif yang akan datang untuk PLU ini.') +
+          '</div>';
+      }
+
+      document.getElementById("poModalBody").innerHTML = html;
+      document.getElementById("poModal").style.display = "flex";
+    }
+
+    function tutupModalPo() {
+      document.getElementById("poModal").style.display = "none";
     }
 
     function renderGrafikRingkas(headers, rows) {
@@ -826,8 +941,8 @@
       var menu = document.getElementById("filterMenu");
       menu.style.display = "block";
       var rect = evt.target.getBoundingClientRect();
-      var left = Math.min(rect.left, window.innerWidth - menu.offsetWidth - 14);
-      var top = Math.min(rect.bottom + 4, window.innerHeight - menu.offsetHeight - 14);
+      var left = Math.min(rect.left, window.innerWidth - menu.offsetWidth - 10);
+      var top = Math.min(rect.bottom + 4, window.innerHeight - menu.offsetHeight - 10);
       menu.style.left = Math.max(10, left) + "px";
       menu.style.top = Math.max(10, top) + "px";
     }
@@ -905,30 +1020,27 @@
 
     function getProporsiKolom(headerName, tabKey) {
       var h = String(headerName || "").trim().toUpperCase();
+      var isMobile = window.innerWidth <= 768;
 
       if (tabKey === "kamus") {
-        if (h.indexOf("ISTILAH") !== -1) return { min: 190, max: 260, wrap: false };
-        if (h.indexOf("RUMUS") !== -1) return { min: 300, max: 440, wrap: true };
-        return { min: 320, max: 480, wrap: true };
+        if (h.indexOf("ISTILAH") !== -1) return { min: 170, max: 240, wrap: false };
+        if (h.indexOf("RUMUS") !== -1) return { min: 280, max: 420, wrap: true };
+        return { min: 300, max: 460, wrap: true };
       }
 
-      if (h === "NO_URUT") return { min: 68, max: 78, wrap: false };
-      if (h === "PLU" || h === "LOKASI" || h === "C2" || h === "TAG" || h === "KELAS_ABC_XYZ") {
-        return { min: 82, max: 115, wrap: false };
+      if (h === "NO_URUT") return { min: 64, max: 76, wrap: false };
+      if (h === "PLU") return { min: isMobile ? 68 : 82, max: 110, wrap: false };
+      if (h === "LOKASI" || h === "C2" || h === "TAG" || h === "KELAS_ABC_XYZ") {
+        return { min: 80, max: 115, wrap: false };
       }
-      if (h === "NAMA_ITEM" || h === "SUPPLIER") {
-        return { min: 210, max: 300, wrap: false };
-      }
-      if (h === "CATATAN_PKM") {
-        return { min: 240, max: 360, wrap: false };
-      }
-      if (h === "CATATAN_USER") {
-        return { min: 235, max: 265, wrap: false };
-      }
+      if (h === "NAMA_ITEM") return { min: isMobile ? 145 : 210, max: isMobile ? 165 : 280, wrap: false };
+      if (h === "SUPPLIER") return { min: 190, max: 280, wrap: false };
+      if (h === "CATATAN_PKM") return { min: 230, max: 350, wrap: false };
+      if (h === "CATATAN_USER") return { min: 235, max: 265, wrap: false };
       if (h === "STATUS_REORDER" || h === "KATEGORI_KETAHANAN" || h === "STATUS_PO" || h === "REVIEW_PKM") {
-        return { min: 145, max: 190, wrap: false };
+        return { min: 140, max: 185, wrap: false };
       }
-      return { min: 105, max: 165, wrap: false };
+      return { min: 102, max: 160, wrap: false };
     }
 
     function getBarisTerfilterAktif() {
@@ -1130,9 +1242,16 @@
       var pageRows = filtered.slice(startIdx, endIdx);
 
       var colSpecs = headers.map(function(h) { return getProporsiKolom(h, STATE.activeTab); });
+
+      // Freeze kolom dibatasi hanya sampai NAMA_ITEM
+      var namaItemIdx = headers.findIndex(function(h) {
+        return String(h || "").trim().toUpperCase() === "NAMA_ITEM";
+      });
+      var freezeUntilIdx = namaItemIdx >= 0 ? namaItemIdx : Math.min(1, colSpecs.length - 1);
+
       var stickyLefts = [];
       var accLeft = 0;
-      for (var k = 0; k < Math.min(3, colSpecs.length); k++) {
+      for (var k = 0; k <= Math.min(freezeUntilIdx, colSpecs.length - 1); k++) {
         stickyLefts.push(accLeft);
         accLeft += colSpecs[k].min;
       }
@@ -1145,10 +1264,10 @@
         var clsBtn = (hasF || isSorted) ? "filter-trig active-filter" : "filter-trig";
         var safeName = String(h).replace(/'/g, "\\'");
 
-        var isSticky = cIdx < 3;
+        var isSticky = cIdx <= freezeUntilIdx;
         var thClasses = [];
         if (isSticky) thClasses.push("sticky-col");
-        if (cIdx === 2) thClasses.push("sticky-last");
+        if (cIdx === freezeUntilIdx) thClasses.push("sticky-last");
 
         var styleArr = ["min-width:" + spec.min + "px", "max-width:" + spec.max + "px"];
         if (isSticky) styleArr.push("left:" + stickyLefts[cIdx] + "px", "width:" + spec.min + "px");
@@ -1171,10 +1290,16 @@
       document.getElementById("btnNextPage").disabled = vs.page >= totalPages;
 
       var pluIdx = headers.indexOf("PLU");
+      var namaIdx = headers.indexOf("NAMA_ITEM");
+      var suppIdx = headers.indexOf("SUPPLIER");
+      var statusPoIdx = headers.indexOf("STATUS_PO");
+      var poCrtIdx = headers.indexOf("PO_OUTSTANDING_CRT");
 
       tbody.innerHTML = pageRows.map(function(row, rOffset) {
         var pluVal = pluIdx >= 0 ? String(row[pluIdx] || "").trim() : "";
-        return "<tr>" + headers.map(function(h, cIdx) {
+        var rowCls = (STATE.activeTab === "monitoringAvg" && pluVal) ? ' class="clickable-row" data-r-offset="' + rOffset + '"' : '';
+
+        return "<tr" + rowCls + ">" + headers.map(function(h, cIdx) {
           var spec = colSpecs[cIdx];
           var cell = row[cIdx] !== undefined ? row[cIdx] : "";
           var content = "";
@@ -1183,7 +1308,7 @@
             var inputId = "catatan_" + vs.page + "_" + rOffset + "_" + cIdx;
             var safeVal = String(cell).replace(/"/g, "&quot;");
             var safePlu = pluVal.replace(/'/g, "\\'");
-            content = '<div class="catatan-box">' +
+            content = '<div class="catatan-box" onclick="event.stopPropagation()">' +
               '<input type="text" id="' + inputId + '" class="catatan-input" value="' + safeVal + '" placeholder="Tulis catatan..." onkeydown="if(event.key===\'Enter\'){event.preventDefault();simpanCatatanBaris(\'' + safePlu + '\',\'' + inputId + '\')}" />' +
               '<button type="button" class="btn btn-primary btn-sm" onclick="simpanCatatanBaris(\'' + safePlu + '\',\'' + inputId + '\')">Simpan</button>' +
               '</div>';
@@ -1191,10 +1316,10 @@
             content = badgeCols.indexOf(h) > -1 ? formatBadge(cell) : cell;
           }
 
-          var isSticky = cIdx < 3;
+          var isSticky = cIdx <= freezeUntilIdx;
           var tdClasses = [];
           if (isSticky) tdClasses.push("sticky-col");
-          if (cIdx === 2) tdClasses.push("sticky-last");
+          if (cIdx === freezeUntilIdx) tdClasses.push("sticky-last");
 
           var styleArr = ["min-width:" + spec.min + "px", "max-width:" + spec.max + "px"];
           if (isSticky) styleArr.push("left:" + stickyLefts[cIdx] + "px", "width:" + spec.min + "px");
@@ -1208,6 +1333,22 @@
           return '<td class="' + tdClasses.join(" ") + '" style="' + styleArr.join(";") + '"' + titleAttr + '>' + content + '</td>';
         }).join("") + "</tr>";
       }).join("") || '<tr><td colspan="' + headers.length + '" style="padding:14px;">Tidak ada data yang cocok dengan filter.</td></tr>';
+
+      // Pasang klik baris untuk membuka detail PO mendatang
+      tbody.querySelectorAll("tr.clickable-row").forEach(function(tr) {
+        tr.addEventListener("click", function() {
+          var offset = Number(tr.getAttribute("data-r-offset"));
+          var row = pageRows[offset];
+          if (!row) return;
+          bukaModalPo({
+            plu: pluIdx >= 0 ? row[pluIdx] : "",
+            nama: namaIdx >= 0 ? row[namaIdx] : "",
+            supplier: suppIdx >= 0 ? row[suppIdx] : "",
+            statusPo: statusPoIdx >= 0 ? row[statusPoIdx] : "",
+            poCrt: poCrtIdx >= 0 ? row[poCrtIdx] : "0"
+          });
+        });
+      });
     }
 
     if ("serviceWorker" in navigator) {
